@@ -82,7 +82,7 @@ export default defineConfig({
   }),
   manifest: ({ browser }) => {
     const baseManifest = {
-      name: "Summarize",
+      name: "Summarize 本機分段版",
       description: "Summarize what you see. Articles, threads, YouTube, podcasts — anything.",
       homepage_url: "https://summarize.sh",
       version: extensionVersion,

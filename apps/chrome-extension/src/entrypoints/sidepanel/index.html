@@ -16,6 +16,7 @@
           <div id="subtitle" class="subtitle"></div>
         </div>
         <div class="controls">
+          <button id="fullTranscript" type="button" hidden>產生摘要</button>
           <div id="summarizeControlRoot" class="summarizeControlRoot"></div>
           <button
             id="summaryCopy"
@@ -205,6 +206,7 @@
     </section>
 
     <main>
+      <output id="fullResult"></output>
       <div id="daemonHint" class="daemonHint hidden" role="status">
         <span
           class="daemonHint__message"
@@ -322,6 +324,7 @@
       </div>
     </div>
 
+    <script type="module" src="./full-transcript.js"></script>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
