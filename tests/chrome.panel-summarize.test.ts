@@ -5,6 +5,8 @@ import { buildSummarizeRequestBody } from "../apps/chrome-extension/src/lib/daem
 import { message } from "../apps/chrome-extension/src/lib/i18n";
 import { defaultSettings } from "../apps/chrome-extension/src/lib/settings.js";
 
+const autoSettings = { ...defaultSettings, model: "auto", providerBaseUrls: {} };
+
 const youtubeUrl = "https://www.youtube.com/watch?v=KnUFH5GX_fI";
 const browserMediaDiagnostics = {
   chunksProcessed: 1,
@@ -47,7 +49,7 @@ function createHarness() {
         session,
         reason: "panel-open",
         loadSettings: vi.fn(async () => ({
-          ...defaultSettings,
+          ...autoSettings,
           token: "token",
           autoSummarize: true,
           slidesEnabled: true,
@@ -88,7 +90,7 @@ describe("chrome panel summarize", () => {
   it("honors a manual context-menu request with Auto off and rejects a changed target", async () => {
     const harness = createHarness();
     const loadSettings = vi.fn(async () => ({
-      ...defaultSettings,
+      ...autoSettings,
       token: "token",
       autoSummarize: false,
       summaryRuntime: "daemon" as const,
@@ -132,7 +134,7 @@ describe("chrome panel summarize", () => {
           id: "summary-with-slides",
           url: youtubeUrl,
           title: "YouTube",
-          model: defaultSettings.model,
+          model: autoSettings.model,
           reason: "panel-open",
           slides: true,
         },
@@ -184,7 +186,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         autoSummarize: true,
         slidesEnabled,
@@ -198,7 +200,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         autoSummarize: true,
         slidesEnabled,
@@ -265,7 +267,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         autoSummarize: true,
         slidesEnabled: true,
@@ -306,7 +308,7 @@ describe("chrome panel summarize", () => {
       reason: "manual",
       opts: { inputMode: "video" },
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         autoSummarize: true,
         slidesEnabled: false,
@@ -343,7 +345,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,
@@ -398,7 +400,7 @@ describe("chrome panel summarize", () => {
     const url = "https://example.com/article";
     const overrides = {
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,
@@ -449,7 +451,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,
@@ -471,7 +473,7 @@ describe("chrome panel summarize", () => {
 
     expect(transcribeYouTubeLocally).toHaveBeenCalledWith({
       tabId: 7,
-      maxChars: defaultSettings.maxChars,
+      maxChars: autoSettings.maxChars,
       onStatus: expect.any(Function),
     });
     expect(harness.fetchImpl).not.toHaveBeenCalled();
@@ -497,7 +499,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,
@@ -543,7 +545,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,
@@ -572,7 +574,7 @@ describe("chrome panel summarize", () => {
     expect(transcribeMediaLocally).toHaveBeenCalledWith({
       tabId: 7,
       tabUrl: url,
-      maxChars: defaultSettings.maxChars,
+      maxChars: autoSettings.maxChars,
       onStatus: expect.any(Function),
     });
     expect(harness.sent[0]).toMatchObject({
@@ -588,7 +590,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         autoSummarize: true,
         slidesEnabled: false,
@@ -633,7 +635,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         summaryRuntime: "daemon",
         model: "browser/gemini-nano",
@@ -674,7 +676,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         summaryRuntime: "daemon",
         model: "browser/gemini-nano",
@@ -752,13 +754,13 @@ describe("chrome panel summarize", () => {
       reason: "manual",
       fetchImpl: fetchImpl as unknown as typeof fetch,
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         summaryRuntime: "direct",
         model: "auto",
         provider: "openai",
         providerApiKeys: {
-          ...defaultSettings.providerApiKeys,
+          ...autoSettings.providerApiKeys,
           openai: "openai-key",
         },
         autoSummarize: true,
@@ -834,7 +836,7 @@ describe("chrome panel summarize", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
       daemonFetchImpl: daemonFetchImpl as unknown as typeof fetch,
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         summaryRuntime: "direct",
         model: "auto",
@@ -882,7 +884,7 @@ describe("chrome panel summarize", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
       isDaemonUnreachableError: () => true,
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "token",
         autoSummarize: true,
         slidesEnabled: false,
@@ -933,7 +935,7 @@ describe("chrome panel summarize", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
       isDaemonUnreachableError: () => false,
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "stale-token",
         autoSummarize: true,
         slidesEnabled: false,
@@ -974,7 +976,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,
@@ -1016,7 +1018,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,
@@ -1060,7 +1062,7 @@ describe("chrome panel summarize", () => {
     await harness.summarize({
       reason: "manual",
       loadSettings: vi.fn(async () => ({
-        ...defaultSettings,
+        ...autoSettings,
         token: "",
         autoSummarize: true,
         slidesEnabled: false,

@@ -25,7 +25,7 @@ describe("chrome/daemon-payload", () => {
       model: "auto",
       length: "xl",
       language: "auto",
-      autoCliFallback: true,
+      autoCliFallback: defaultSettings.autoCliFallback,
       autoCliOrder: "claude,gemini,codex,agent,openclaw,opencode,copilot",
       maxCharacters: defaultSettings.maxChars,
     });
@@ -58,7 +58,7 @@ describe("chrome/daemon-payload", () => {
       title: "Hello",
       text: "Content",
       truncated: false,
-      model: "auto",
+      model: defaultSettings.model,
       length: "long",
       language: "auto",
       mode: "url",
@@ -69,7 +69,7 @@ describe("chrome/daemon-payload", () => {
       timeout: "90s",
       retries: 2,
       maxOutputTokens: "2k",
-      autoCliFallback: true,
+      autoCliFallback: defaultSettings.autoCliFallback,
       autoCliOrder: "claude,gemini,codex,agent,openclaw,opencode,copilot",
       maxCharacters: defaultSettings.maxChars,
     });

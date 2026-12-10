@@ -1,0 +1,51 @@
+import { afterEach, expect, it, vi } from "vitest";
+vi.mock("../apps/chrome-extension/src/lib/settings", () => ({
+  loadSettings: async () => ({ providerBaseUrls: {} }),
+}));
+afterEach(() => vi.unstubAllGlobals());
+
+it("cancels the previous video's pending model request on navigation", async () => {
+  const button = { disabled: false, onclick: async () => {} };
+  const output = { textContent: "" };
+  let video = "first";
+  const url = () => "https://www.youtube.com/watch?v=" + video;
+  let activate!: () => Promise<void>;
+  vi.stubGlobal("document", {
+    querySelector: (selector: string) => (selector === "#fullTranscript" ? button : output),
+    body: { classList: { toggle() {} } },
+  });
+  vi.stubGlobal("chrome", {
+    tabs: {
+      query: async () => [{ id: 1, url: url() }],
+      onActivated: {
+        addListener: (fn: typeof activate) => {
+          activate = fn;
+        },
+      },
+      onUpdated: { addListener() {} },
+    },
+    scripting: {
+      executeScript: async () => [
+        {
+          result: { ok: true, url: url(), transcriptTimedText: "[0:01] first" },
+        },
+      ],
+    },
+  });
+  const fetch = vi.fn(
+    (_url, { signal }) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason)),
+      ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  await import("../apps/chrome-extension/src/entrypoints/sidepanel/full-transcript.js");
+  const previous = button.onclick();
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  video = "second";
+  await activate();
+  await previous;
+  expect(output.textContent).toBe("");
+  expect(button.disabled).toBe(false);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
