@@ -1,6 +1,7 @@
 import { loadSettings } from "../../lib/settings";
 import { extractYouTubeTranscriptInTab } from "../background/youtube-transcript";
 const button = document.querySelector("#fullTranscript");
+const transcriptButton = document.querySelector("#rawTranscript");
 const output = document.querySelector("#fullResult");
 const model = "Qwen4-35B-A3B-4bit:qwen4-fast";
 
@@ -11,7 +12,7 @@ const completed = new Map();
 function cancelRun() {
   activeRun?.abort();
   activeRun = undefined;
-  button.disabled = false;
+  button.disabled = transcriptButton.disabled = false;
 }
 output.addEventListener("clear-local-summary", () => {
   cancelRun();
@@ -33,7 +34,7 @@ async function refreshControl() {
     output.textContent = saved?.display ?? "";
     if (saved) output.dispatchEvent(new CustomEvent("local-summary", { detail: saved.result }));
   }
-  button.hidden = !video;
+  button.hidden = transcriptButton.hidden = !video;
   document.body.classList.toggle("videoSummary", video);
 }
 chrome.tabs.onActivated.addListener(refreshControl);
@@ -83,9 +84,12 @@ async function summarize(instruction, content, key, signal) {
   return { result, tokens: data.usage?.prompt_tokens };
 }
 
-button.onclick = async () => {
+button.onclick = () => showTranscript(false);
+transcriptButton.onclick = () => showTranscript(true);
+
+async function showTranscript(original) {
   if (button.disabled) return;
-  button.disabled = true;
+  button.disabled = transcriptButton.disabled = true;
   const run = new AbortController();
   activeRun = run;
   const start = performance.now(),
@@ -98,11 +102,6 @@ button.onclick = async () => {
     if (pageKey !== tab.id + "/" + url.searchParams.get("v")) throw Error("影片已切換，請再試一次");
     if (url.hostname !== "www.youtube.com" || url.pathname !== "/watch")
       throw Error("請開啟 YouTube 影片");
-    const settings = await loadSettings();
-    const key =
-      settings.providerBaseUrls.openai?.replace(/\/$/, "") === "http://127.0.0.1:8000/v1"
-        ? settings.providerApiKeys.openai
-        : undefined;
     const captions = await extractYouTubeTranscriptInTab(tab.id, 10_000_000);
     run.signal.throwIfAborted();
     if (
@@ -112,6 +111,15 @@ button.onclick = async () => {
       new URL(captions.url).searchParams.get("v") !== url.searchParams.get("v")
     )
       throw Error("無法取得完整字幕，已停止");
+    if (original) {
+      output.textContent = captions.transcriptTimedText;
+      return;
+    }
+    const settings = await loadSettings();
+    const key =
+      settings.providerBaseUrls.openai?.replace(/\/$/, "") === "http://127.0.0.1:8000/v1"
+        ? settings.providerApiKeys.openai
+        : undefined;
     const notes = [],
       parts = chunks(captions.transcriptTimedText);
     for (const [i, part] of parts.entries()) {
@@ -166,7 +174,7 @@ button.onclick = async () => {
   } finally {
     if (activeRun === run) {
       activeRun = undefined;
-      button.disabled = false;
+      button.disabled = transcriptButton.disabled = false;
     }
   }
-};
+}

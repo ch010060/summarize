@@ -10,12 +10,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("cancels the previous video's pending model request on navigation", async () => {
   const button = { disabled: false, onclick: async () => {} };
+  const transcript = { ...button };
   const output = Object.assign(new EventTarget(), { textContent: "" });
   let video = "first";
   const url = () => "https://www.youtube.com/watch?v=" + video;
   let activate!: () => Promise<void>;
   vi.stubGlobal("document", {
-    querySelector: (selector: string) => (selector === "#fullTranscript" ? button : output),
+    querySelector: (selector: string) =>
+      selector === "#fullTranscript" ? button : selector === "#rawTranscript" ? transcript : output,
     body: { classList: { toggle() {} } },
   });
   vi.stubGlobal("chrome", {
@@ -38,6 +40,9 @@ it("cancels the previous video's pending model request on navigation", async () 
   );
   vi.stubGlobal("fetch", fetch);
   await import("../apps/chrome-extension/src/entrypoints/sidepanel/full-transcript.js");
+  await transcript.onclick();
+  expect(output.textContent).toBe("[0:01] first");
+  expect(fetch).not.toHaveBeenCalled();
   const previous = button.onclick();
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
   video = "second";
