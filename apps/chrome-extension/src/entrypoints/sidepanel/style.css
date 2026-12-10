@@ -256,5 +256,5 @@ body {
 
 body.videoSummary :is(#summarizeControlRoot, #render, #raw, #summaryCopy),
 body:not(.videoSummary) #fullResult,
-#fullTranscript[hidden] { display: none !important; }
+:is(#fullTranscript, #rawTranscript)[hidden] { display: none !important; }
 #fullResult { display: block; white-space: pre-wrap; }
