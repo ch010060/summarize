@@ -1,7 +1,9 @@
+import { parseAgyModel } from "./agy-model.js";
 import type { CliProvider } from "./config.js";
 import { normalizeGatewayStyleModelId, parseGatewayStyleModelId } from "./llm/model-id.js";
 import type { LlmProvider } from "./llm/model-id.js";
 import type { ModelRequestOptions } from "./llm/model-options.js";
+import { findOpenAiGpt6Entry } from "./llm/openai-catalog.js";
 import {
   DEFAULT_CLI_MODELS,
   requiredEnvForCliProvider,
@@ -56,6 +58,8 @@ export function resolveOpenAiFastModelId(
 ): { modelId: string; options: ModelRequestOptions } | null {
   const normalized = modelId.trim();
   const match = /^(gpt-5\.[45](?:[-.][a-z0-9]+)*)-fast$/i.exec(normalized);
+  const current = normalized.endsWith("-fast") ? normalized.slice(0, -5) : "";
+  if (findOpenAiGpt6Entry(current)) return { modelId: current, options: { serviceTier: "fast" } };
   if (!match) return null;
   return { modelId: match[1] ?? normalized, options: { serviceTier: "fast" } };
 }
@@ -74,7 +78,7 @@ export function parseRequestedModelId(raw: string): RequestedModel {
     }
     if (!openrouterModelId.includes("/")) {
       throw new Error(
-        `Invalid OpenRouter model id "${openrouterModelId}". Expected "author/slug" (e.g. "openai/gpt-5-mini").`,
+        `Invalid OpenRouter model id "${openrouterModelId}". Expected "author/slug" (e.g. "openai/gpt-6-luna").`,
       );
     }
     return {
@@ -98,12 +102,10 @@ export function parseRequestedModelId(raw: string): RequestedModel {
     if (!cliProvider) {
       throw new Error(`Invalid CLI model id "${trimmed}". Expected cli/<provider>/<model>.`);
     }
-    const requestedModel = parts.slice(2).join("/").trim();
-    if (cliProvider === "agy" && requestedModel.length > 0) {
-      throw new Error(
-        `Invalid CLI model id "${trimmed}". Antigravity CLI uses cli/agy without a model suffix.`,
-      );
-    }
+    const requestedModel =
+      cliProvider === "agy" && trimmed.split("/").length > 2
+        ? parseAgyModel(trimmed.split("/").slice(2).join("/"))
+        : parts.slice(2).join("/").trim();
     const cliModel = requestedModel.length > 0 ? requestedModel : DEFAULT_CLI_MODELS[cliProvider];
     const requiredEnv = requiredEnvForCliProvider(cliProvider);
     const userModelId = cliModel ? `cli/${cliProvider}/${cliModel}` : `cli/${cliProvider}`;

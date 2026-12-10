@@ -113,7 +113,7 @@ export async function transcribeWithWhisperCppFile({
       // Prevent one bad long-form window from seeding cascading repetition in later windows.
       "-mc",
       "0",
-      "--no-timestamps",
+      // Timestamp tokens let Whisper resume at segment boundaries instead of dropping words.
       "--no-prints",
       "--print-progress",
       "--output-txt",
@@ -125,6 +125,7 @@ export async function transcribeWithWhisperCppFile({
     try {
       await new Promise<void>((resolve, reject) => {
         const { proc, handle } = spawnTracked(resolveWhisperCppBinary(env), args, {
+          env: { ...process.env, ...env },
           stdio: ["ignore", "ignore", "pipe"],
           label: "whisper.cpp",
           kind: "whisper.cpp",
@@ -206,6 +207,7 @@ async function isWhisperCliAvailable(env?: Record<string, string | undefined>): 
   const bin = resolveWhisperCppBinary(env);
   return new Promise((resolve) => {
     const { proc } = spawnTracked(bin, ["--help"], {
+      env: { ...process.env, ...env },
       stdio: ["ignore", "ignore", "ignore"],
       label: "whisper.cpp",
       kind: "whisper.cpp",

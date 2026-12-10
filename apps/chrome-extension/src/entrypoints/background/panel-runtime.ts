@@ -1,5 +1,6 @@
 import { logExtensionEvent } from "../../lib/extension-logs";
 import { resolveText, type LocalizedText } from "../../lib/i18n";
+import type { ContextMenuTarget } from "./context-menu";
 import { resolvePanelState } from "./panel-state";
 import { summarizeActiveTab as runPanelSummarize } from "./panel-summarize";
 
@@ -12,7 +13,8 @@ export function createBackgroundPanelRuntime<
 >(options: {
   panelSessionStore: {
     isPanelOpen: (session: Session) => boolean;
-  } & import("./extract-cache").CachedExtractStore;
+  } & import("./extract-cache").CachedExtractStore &
+    import("./cached-extract").MediaHintStore;
   loadSettings: typeof import("../../lib/settings").loadSettings;
   getActiveTab: typeof import("./panel-utils").getActiveTab;
   daemonHealth: typeof import("./daemon-client").daemonHealth;
@@ -107,7 +109,6 @@ export function createBackgroundPanelRuntime<
         session,
         ...next.shouldPrimeMedia,
         panelSessionStore,
-        urlsMatch,
         extractFromTab,
         emitState: (currentSession, nextStatus) => {
           void emitState(currentSession, nextStatus);
@@ -119,7 +120,7 @@ export function createBackgroundPanelRuntime<
   const summarizeActiveTab = (
     session: Session,
     reason: string,
-    opts?: { refresh?: boolean; inputMode?: "page" | "video" },
+    opts?: { refresh?: boolean; inputMode?: "page" | "video"; expectedTab?: ContextMenuTarget },
   ) =>
     runPanelSummarize({
       session,

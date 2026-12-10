@@ -61,6 +61,12 @@ For prompt:
 2. Config file `prompt`
 3. Built-in default prompt
 
+For the content and LLM request timeout:
+
+1. CLI flag `--timeout`
+2. Config file `timeout` (for example `"timeout": "5m"`; same values as the flag: `30s`, `2m`, `5000ms`)
+3. Built-in default `2m`
+
 For environment variables:
 
 1. Process environment variables
@@ -133,6 +139,8 @@ Example:
 ## Environment defaults
 
 Set any env var in config (process env still wins):
+
+The resolved environment also applies to whisper.cpp binary lookup and transcription child processes.
 
 ```json
 {
@@ -224,6 +232,14 @@ Enable slides by default and tune extraction parameters:
 }
 ```
 
+Daemon slide requests inherit `sceneThreshold`, `max`, and `minDuration` from
+config. An explicit request value takes precedence. Changes apply on the next
+request. The browser controls whether to extract slides and run OCR. For API
+clients, set `slidesOcr: true` to request OCR. OCR requires Tesseract on the
+daemon host. The config settings `slides.ocr`, `slides.enabled`, and `slides.dir`
+apply only to CLI runs. The daemon writes slides under `~/.summarize/slides`. Browser
+media mode uses its own extraction settings.
+
 ## Speaker identification
 
 Define reusable names and context for diarized YouTube transcripts:
@@ -233,7 +249,7 @@ Define reusable names and context for diarized YouTube transcripts:
   "speakers": {
     "defaultProfile": "modern-wisdom",
     "autoIdentify": true,
-    "model": "openai/gpt-5.5",
+    "model": "openai/gpt-6.2-sol",
     "minimumConfidence": 0.85,
     "profiles": {
       "modern-wisdom": {
@@ -286,7 +302,7 @@ Define presets you can select via `--model <preset>`:
 ```json
 {
   "models": {
-    "small": { "id": "openai/gpt-5-mini" },
+    "small": { "id": "openai/gpt-6-luna" },
     "or-free": {
       "rules": [
         {
@@ -305,7 +321,7 @@ Notes:
 
 - `auto` is reserved and can’t be defined as a preset.
 - `free` is built-in (OpenRouter `:free` candidates). Override it by defining `models.free` in your config, or regenerate it via `summarize refresh-free`.
-- `gpt-fast` and `fast` remain compatibility aliases for OpenAI GPT-5.5 Fast mode. Prefer `model: "openai/gpt-5.5"` plus `openai.serviceTier` / `openai.thinking`. `codex-fast` is the explicit Codex CLI fast preset.
+- `gpt-fast` and `fast` remain compatibility aliases for OpenAI GPT-6.2 Sol Fast mode. Prefer `model: "openai/gpt-6.2-sol"` plus `openai.serviceTier` / `openai.thinking`. `codex-fast` is the explicit Codex CLI fast preset.
 
 OpenAI request options can be set globally:
 
@@ -367,7 +383,7 @@ For auto selection with rules:
         "bands": [
           {
             "token": { "max": 8000 },
-            "candidates": ["openai/gpt-5-mini"]
+            "candidates": ["openai/gpt-6-luna"]
           },
           {
             "candidates": ["xai/grok-4-fast-non-reasoning"]
@@ -375,7 +391,7 @@ For auto selection with rules:
         ]
       },
       {
-        "candidates": ["openai/gpt-5-mini", "openrouter/openai/gpt-5-mini"]
+        "candidates": ["openai/gpt-6-luna", "openrouter/openai/gpt-6-luna"]
       }
     ]
   },
@@ -424,13 +440,13 @@ Examples:
       "onlyWhenNoApiKeys": true,
       "order": ["claude", "gemini", "codex", "agent", "openclaw", "opencode", "copilot"]
     },
-    "codex": { "model": "gpt-5.5" },
+    "codex": {},
     "claude": { "binary": "/usr/local/bin/claude", "extraArgs": ["--verbose"] },
     "agent": { "binary": "/usr/local/bin/agent", "model": "gpt-5.2" },
     "openclaw": { "binary": "/usr/local/bin/openclaw", "model": "main" },
-    "opencode": { "binary": "/usr/local/bin/opencode", "model": "openai/gpt-5.4" },
-    "copilot": { "binary": "/usr/local/bin/copilot", "model": "gpt-5.2" },
-    "agy": { "binary": "/usr/local/bin/agy" },
+    "opencode": { "binary": "/usr/local/bin/opencode" },
+    "copilot": { "binary": "/usr/local/bin/copilot" },
+    "agy": { "binary": "/usr/local/bin/agy", "model": "gemini-3.8-flash-high" },
     "pi": { "binary": "/usr/local/bin/pi" },
     "devin": { "binary": "/usr/local/bin/devin" },
     "grok": { "binary": "/usr/local/bin/grok", "model": "grok-4.6" }
@@ -447,7 +463,8 @@ Notes:
 - Auto fallback stores the last successful provider in `~/.summarize/cli-state.json` and prioritizes it on the next run.
 - `cli.<provider>.binary` overrides CLI binary discovery.
 - `cli.<provider>.extraArgs` appends extra CLI args.
-- Antigravity CLI uses the active agy session model; `cli.agy.model` is ignored by runtime selection.
+- Antigravity CLI uses the active agy session model by default and accepts configured (`cli.agy.model`) or per-call (`cli/agy/<model>`) models; run `agy models` to list valid model slugs.
+- Upgrade note: `cli.agy.model` was previously ignored and now selects the model. Remove it to retain the session default. Use agy 1.1.5 or newer; invalid settings are rejected and unknown models fail instead of silently using another model. See [CLI models](cli.md) for precedence and auto fallback behavior.
 - pi CLI runs `pi --print --mode json`, passes extracted content over stdin, and accepts configured or per-call models; use `PI_PATH` to override binary.
 - Grok CLI runs `grok --prompt-file <file> --output-format json` in a tool-restricted sandbox for text summaries, accepts configured or per-call models, and reports token usage and cost; use `GROK_PATH` to override binary. Requires `grok login` or `XAI_API_KEY`; run `grok models` to list valid model ids.
 - `cli.grok.isolated` defaults to `true` for normal summaries, adding a temporary cwd, a restricted toolset, `--sandbox strict`, and a temporary `GROK_HOME` that carries `auth.json` only. Set it to `false` only when local Grok config/hooks/sessions are intentional.

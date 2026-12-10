@@ -17,6 +17,7 @@ import {
 } from "./provider-capabilities.js";
 import {
   normalizeAnthropicModelAccessError,
+  normalizeAnthropicPayload,
   prepareAnthropicReasoning,
 } from "./providers/anthropic.js";
 import { normalizeGoogleAssistantError } from "./providers/google.js";
@@ -352,7 +353,7 @@ export async function streamTextWithContext({
       });
       return streamSimpleText(
         model,
-        { apiKey, ...(reasoning ? { reasoning } : {}) },
+        { apiKey, ...(reasoning ? { reasoning } : {}), onPayload: normalizeAnthropicPayload },
         (error) => normalizeAnthropicModelAccessError(error, parsed.model) ?? error,
       );
     }
@@ -376,7 +377,8 @@ export async function streamTextWithContext({
       });
       if (
         parsed.provider === "openai" &&
-        (requestOptions ||
+        (openaiConfig.isOpenRouter ||
+          requestOptions ||
           (isOpenAiGpt6ModelId(parsed.model) &&
             !openaiConfig.isOpenRouter &&
             isApiOpenAiBaseUrl(openaiConfig.baseURL)))

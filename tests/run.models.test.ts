@@ -17,9 +17,9 @@ describe("run model selection", () => {
       expect(result.requestedModelLabel).toBe(name);
       expect(result.requestedModel.kind).toBe("fixed");
       if (result.requestedModel.kind === "fixed") {
-        expect(result.requestedModel.userModelId).toBe("openai/gpt-5.5");
+        expect(result.requestedModel.userModelId).toBe("openai/gpt-6.2-sol");
         expect(result.requestedModel.transport).toBe("native");
-        expect(result.requestedModel.llmModelId).toBe("openai/gpt-5.5");
+        expect(result.requestedModel.llmModelId).toBe("openai/gpt-6.2-sol");
         expect(result.requestedModel.requiredEnv).toBe("OPENAI_API_KEY");
         expect(result.requestedModel.requestOptions).toEqual({
           serviceTier: "fast",
@@ -368,6 +368,32 @@ describe("run model selection", () => {
     if (result.requestedModel.kind === "fixed" && result.requestedModel.transport === "cli") {
       expect(result.requestedModel.cliProvider).toBe("grok");
       expect(result.requestedModel.cliModel).toBe("grok-4.6");
+    }
+  });
+
+  it("resolves provider-default agy CLI ids through summarize config", () => {
+    const config = {
+      cli: {
+        agy: {
+          model: "gemini-3.8-flash-high",
+        },
+      },
+    };
+
+    const result = resolveModelSelection({
+      config,
+      configForCli: config,
+      configPath: null,
+      envForRun: {},
+      explicitModelArg: "cli/agy",
+    });
+
+    expect(result.requestedModel.kind).toBe("fixed");
+    expect(result.requestedModel.userModelId).toBe("cli/agy/gemini-3.8-flash-high");
+    expect(result.requestedModelLabel).toBe("cli/agy/gemini-3.8-flash-high");
+    if (result.requestedModel.kind === "fixed" && result.requestedModel.transport === "cli") {
+      expect(result.requestedModel.cliProvider).toBe("agy");
+      expect(result.requestedModel.cliModel).toBe("gemini-3.8-flash-high");
     }
   });
 });

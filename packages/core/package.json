@@ -1,7 +1,12 @@
 {
   "name": "@steipete/summarize-core",
-  "version": "0.25.1",
+  "version": "0.28.0",
   "description": "Summarize core library (content extraction + prompts).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/steipete/summarize.git",
+    "directory": "packages/core"
+  },
   "files": [
     "dist",
     "README.md"
@@ -83,19 +88,19 @@
   "scripts": {
     "build": "pnpm clean && tsc -p tsconfig.build.json && node scripts/package-ffmpeg-wasm.mjs",
     "clean": "node ../../scripts/clean.mjs dist",
-    "prepublishOnly": "node ../../scripts/require-pnpm-publish.mjs",
+    "prepublishOnly": "node ../../scripts/refuse-source-publish.mjs",
     "typecheck": "tsc -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
     "@mozilla/readability": "0.6.0",
-    "intl-messageformat": "12.1.2",
-    "linkedom": "^0.18.13",
-    "sanitize-html": "^2.17.7",
-    "undici": "8.11.2"
+    "intl-messageformat": "12.2.1",
+    "linkedom": "^0.18.15",
+    "sanitize-html": "^2.18.2",
+    "undici": "8.13.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.0",
-    "@types/sanitize-html": "^2.16.1",
+    "@types/node": "^24.19.2",
+    "@types/sanitize-html": "^2.16.2",
     "typescript": "^7.0.2"
   },
   "engines": {

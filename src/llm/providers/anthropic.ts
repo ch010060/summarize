@@ -1,6 +1,11 @@
 import type { Context, Model, ThinkingLevel } from "@earendil-works/pi-ai";
 import type { Api } from "@earendil-works/pi-ai";
 import { completeSimple } from "@earendil-works/pi-ai/compat";
+import {
+  findCurrentAnthropicModel,
+  normalizeAnthropicPayload,
+} from "@steipete/summarize-core/runtime";
+export { normalizeAnthropicPayload };
 import type { Attachment } from "../attachments.js";
 import type { OpenAiReasoningEffort } from "../model-options.js";
 import type { LlmTokenUsage } from "../types.js";
@@ -52,10 +57,18 @@ export function prepareAnthropicReasoning({
   isSyntheticCustomGateway: boolean;
   reasoningEffort?: OpenAiReasoningEffort;
 }): { model: Model<Api>; reasoning?: ThinkingLevel } {
+  if (
+    reasoningEffort === "none" &&
+    findCurrentAnthropicModel(baseModel.id)?.thinking === "adaptive"
+  ) {
+    throw new Error(
+      `${baseModel.name} requires adaptive thinking; use --thinking low instead of none.`,
+    );
+  }
   const reasoning = effortToThinkingLevel(reasoningEffort);
   if (!reasoning) return { model: baseModel };
   if (!baseModel.reasoning) {
-    if (isSyntheticCustomGateway) {
+    if (isSyntheticCustomGateway || findCurrentAnthropicModel(baseModel.id)) {
       return {
         model: {
           ...baseModel,
@@ -150,6 +163,7 @@ export async function completeAnthropicText({
     ...(typeof temperature === "number" ? { temperature } : {}),
     ...(typeof maxOutputTokens === "number" ? { maxTokens: maxOutputTokens } : {}),
     ...(reasoning ? { reasoning } : {}),
+    onPayload: normalizeAnthropicPayload,
     apiKey,
     signal,
   });
@@ -192,7 +206,7 @@ export async function completeAnthropicDocument({
   const url = new URL(`${baseUrl.replace(/\/$/, "")}/v1/messages`);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  const payload = {
+  const payload = normalizeAnthropicPayload({
     model: modelId,
     max_tokens: maxOutputTokens ?? 4096,
     ...(system ? { system } : {}),
@@ -212,7 +226,7 @@ export async function completeAnthropicDocument({
         ],
       },
     ],
-  };
+  });
 
   try {
     const response = await fetchImpl(url, {

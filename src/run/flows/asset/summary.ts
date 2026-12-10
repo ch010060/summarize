@@ -67,7 +67,7 @@ function buildAssetExtracted(args: SummarizeAssetArgs): AssetSummaryResult["extr
   };
 }
 
-function buildAssetJsonInput(ctx: AssetSummaryContext, args: PresentAssetSummaryArgs) {
+export function buildAssetJsonInput(ctx: AssetSummaryContext, args: PresentAssetSummaryArgs) {
   const shared = {
     timeoutMs: ctx.timeoutMs,
     length:
@@ -78,6 +78,7 @@ function buildAssetJsonInput(ctx: AssetSummaryContext, args: PresentAssetSummary
     model: ctx.requestedModelLabel,
     language: formatOutputLanguageForJson(ctx.outputLanguage),
   };
+  if (args.sourceKind === "stdin") return { kind: "stdin" as const, ...shared };
   return args.sourceKind === "file"
     ? { kind: "file" as const, filePath: args.sourceLabel, ...shared }
     : { kind: "asset-url" as const, url: args.sourceLabel, ...shared };

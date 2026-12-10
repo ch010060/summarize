@@ -1,7 +1,11 @@
 {
   "name": "@steipete/summarize",
-  "version": "0.25.1",
+  "version": "0.28.0",
   "description": "Link → clean text → summary.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/steipete/summarize.git"
+  },
   "bin": {
     "summarize": "./dist/cli.js",
     "summarizer": "./dist/cli.js"
@@ -50,7 +54,7 @@
     "lint": "oxlint --type-aware --tsconfig tsconfig.build.json --config .oxlintrc.json .",
     "lint:fix": "oxlint --type-aware --tsconfig tsconfig.build.json --config .oxlintrc.json --fix . && pnpm format",
     "prepare": "pnpm build",
-    "prepublishOnly": "node scripts/require-pnpm-publish.mjs",
+    "prepublishOnly": "node scripts/refuse-source-publish.mjs",
     "release": "bash scripts/release.sh",
     "s": "pnpm dev:cli",
     "summarize": "pnpm dev:cli",
@@ -61,29 +65,29 @@
     "typecheck": "pnpm -C packages/core typecheck && tsc -p tsconfig.build.json --noEmit && pnpm -C apps/chrome-extension typecheck"
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "^0.87.1",
+    "@earendil-works/pi-ai": "^1.5.2",
     "@steipete/summarize-core": "workspace:*",
     "bpe-lite": "^0.5.2",
-    "commander": "^15.0.0",
-    "file-type": "^22.1.1",
+    "commander": "^15.1.0",
+    "file-type": "^22.3.0",
     "json5": "^2.2.3",
-    "markdansi": "^0.3.4",
-    "mime": "^4.1.0",
+    "markdansi": "^0.3.8",
+    "mime": "^4.1.2",
     "osc-progress": "^0.3.4",
     "tokentally": "^0.1.7",
-    "undici": "8.11.2"
+    "undici": "8.13.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.0",
-    "@types/sanitize-html": "^2.16.1",
-    "@vitest/coverage-v8": "^5.0.2",
-    "happy-dom": "^20.14.5",
-    "oxc-parser": "^0.151.0",
-    "oxfmt": "0.70.0",
-    "oxlint": "^1.85.0",
-    "oxlint-tsgolint": "^7.0.2003",
+    "@types/node": "^24.19.2",
+    "@types/sanitize-html": "^2.16.2",
+    "@vitest/coverage-v8": "^5.1.0",
+    "happy-dom": "^21.0.4",
+    "oxc-parser": "^0.160.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "^1.93.0",
+    "oxlint-tsgolint": "^7.0.2007",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.2"
+    "vitest": "^5.1.0"
   },
   "engines": {
     "node": ">=24"

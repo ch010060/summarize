@@ -111,10 +111,57 @@ describe("executeMediaFile options", () => {
       },
     });
 
-    expect(result).toEqual({ kind: "extraction", extracted });
+    expect(result).toEqual({
+      kind: "extraction",
+      extracted,
+      extractionArgs: {
+        sourceKind: "file",
+        sourceLabel: audioPath,
+        attachment: { kind: "file", mediaType: "audio/mpeg", filename: "audio.mp3" },
+      },
+    });
     expect(stdoutText).toBe("");
     expect(clearProgressForStdout).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { sourceKind: "file" as const, extractMode: true, expected: 500 },
+    { sourceKind: "asset-url" as const, extractMode: true, expected: 500 },
+    { sourceKind: "file" as const, extractMode: false, expected: undefined },
+  ])(
+    "passes the extract character cap for $sourceKind media (extract=$extractMode)",
+    async ({ sourceKind, extractMode, expected }) => {
+      createLinkPreviewClient.mockReset();
+      const root = mkdtempSync(join(tmpdir(), "summarize-media-options-cap-"));
+      const audioPath = join(root, "audio.mp3");
+      writeFileSync(audioPath, Buffer.from([0xff, 0xfb, 0x10, 0x00]));
+
+      let capturedFetchOptions: { maxCharacters?: number } | null = null;
+      createLinkPreviewClient.mockImplementation(() => ({
+        fetchLinkContent: async (_url: string, optionsArg: { maxCharacters?: number }) => {
+          capturedFetchOptions = optionsArg;
+          throw new Error("boom");
+        },
+      }));
+
+      const ctx = makeContext({ extractMode, maxExtractCharacters: 500 });
+
+      await expect(
+        executeMediaFile(ctx, {
+          sourceKind,
+          sourceLabel: sourceKind === "file" ? audioPath : "https://example.com/audio.mp3",
+          attachment: {
+            kind: "file",
+            mediaType: "audio/mpeg",
+            filename: "audio.mp3",
+            bytes: new Uint8Array(),
+          },
+        }),
+      ).rejects.toThrow(/Transcription failed/);
+
+      expect(capturedFetchOptions?.maxCharacters).toBe(expected);
+    },
+  );
 
   it("passes timeout/cacheMode and bypasses transcript cache when cache is disabled", async () => {
     createLinkPreviewClient.mockReset();
