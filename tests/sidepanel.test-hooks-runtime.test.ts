@@ -118,7 +118,7 @@ describe("sidepanel test hooks runtime", () => {
     expect(hooks.getTranscriptTimedText?.()).toBe("timed text");
     expect(hooks.getSummarizeMode?.()).toEqual({
       mode: "page",
-      slides: true,
+      slides: false,
       mediaAvailable: true,
     });
 

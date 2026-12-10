@@ -32,7 +32,7 @@ describe("chrome storage fallback", () => {
       await import("../apps/chrome-extension/src/lib/settings.js");
 
     const initial = await loadSettings();
-    expect(initial.model).toBe("auto");
+    expect(initial.model).toBe("openai/Qwen4-35B-A3B-4bit:qwen4-fast");
 
     await saveSettings({ ...initial, model: "openai/gpt-5.5", autoSummarize: false });
     const saved = await loadSettings();
@@ -63,7 +63,7 @@ describe("chrome storage fallback", () => {
       const { loadSettings } = await import("../apps/chrome-extension/src/lib/settings.js");
 
       const settings = await loadSettings();
-      expect(settings.model).toBe("auto");
+      expect(settings.model).toBe("openai/Qwen4-35B-A3B-4bit:qwen4-fast");
       expect(getter).not.toHaveBeenCalled();
     } finally {
       if (descriptor) {

@@ -128,3 +128,11 @@ detaches.
 - Presets match CLI: `short|medium|long|xl|xxl` (or custom like `20k`).
 - Tooltips show target + range + paragraph guidance.
 - Source of truth: `packages/core/src/prompts/summary-lengths.ts`.
+
+### Brave 本機繁中字幕分段版
+
+在專案根目錄執行 `pnpm install --frozen-lockfile` 和 `pnpm -C apps/chrome-extension build`，然後在 Brave 的擴充功能頁載入 `apps/chrome-extension/.output/chrome-mv3`。
+
+開啟 YouTube 影片，在側欄點一次「產生摘要」。字幕每批最多 20,000 字元，依序送到本機 oMLX，筆記也以相同上限逐層合併。側欄會列出每次輸入 tokens 與總耗時。抓不到字幕就停止。可以取得部分字幕時，請核對最後一則時間戳與影片長度。
+
+此分支使用 `http://127.0.0.1:8000/v1` 與模型 ID `Qwen4-35B-A3B-4bit:qwen4-fast`。需要驗證時，在擴充功能的 OpenAI 相容服務設定填入這個本機端點和自己的 oMLX API key。

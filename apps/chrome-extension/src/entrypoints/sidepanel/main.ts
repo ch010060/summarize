@@ -68,6 +68,9 @@ const typographyController = createTypographyController({
 });
 
 const panelState = createInitialPanelState();
+document.querySelector("#fullResult")?.addEventListener("local-summary", (event) => {
+  panelState.summaryMarkdown = (event as CustomEvent<string>).detail;
+});
 const getActiveTabId = () => panelState.navigation.activeTabId;
 const getActiveTabUrl = () => panelState.navigation.activeTabUrl;
 const getPanelSession = () => panelState.panelSession;
@@ -283,8 +286,15 @@ bindSidepanelUiEvents({
   modelRefreshBtn,
   advancedSettingsEl,
   lineHeightStep: LINE_HEIGHT_STEP,
-  sendSummarize,
-  clearCurrentView,
+  sendSummarize: (options) => {
+    const local = document.querySelector<HTMLButtonElement>("#fullTranscript");
+    if (local && !local.hidden) local.click();
+    else sendSummarize(options);
+  },
+  clearCurrentView: async () => {
+    document.querySelector("#fullResult")?.dispatchEvent(new Event("clear-local-summary"));
+    await clearCurrentView();
+  },
   toggleDrawer: () => drawerControls.toggleDrawer(),
   openOptions: () => send({ type: "panel:openOptions" }),
   toggleAdvancedSettings: drawerControls.toggleAdvancedSettings,
