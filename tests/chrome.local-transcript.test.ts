@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("cancels the previous video's pending model request on navigation", async () => {
   const button = { disabled: false, onclick: async () => {} };
-  const output = { textContent: "" };
+  const output = Object.assign(new EventTarget(), { textContent: "" });
   let video = "first";
   const url = () => "https://www.youtube.com/watch?v=" + video;
   let activate!: () => Promise<void>;
@@ -46,4 +46,27 @@ it("cancels the previous video's pending model request on navigation", async () 
   expect(output.textContent).toBe("");
   expect(button.disabled).toBe(false);
   expect(fetch).toHaveBeenCalledTimes(1);
+  fetch.mockImplementation(async () => ({
+    ok: true,
+    json: async () => ({
+      choices: [{ message: { content: "繁中重點" } }],
+      usage: { prompt_tokens: 10 },
+    }),
+  }));
+  readCaptions.mockResolvedValue({ ok: true, url: url(), transcriptTimedText: "[0:01] second" });
+  await button.onclick();
+  const saved = output.textContent;
+  expect(saved).toContain("繁中重點");
+  video = "third";
+  await activate();
+  video = "second";
+  await activate();
+  expect(output.textContent).toBe(saved);
+  output.dispatchEvent(new Event("clear-local-summary"));
+  expect(output.textContent).toBe("");
+  video = "third";
+  await activate();
+  video = "second";
+  await activate();
+  expect(output.textContent).toBe("");
 });

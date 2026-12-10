@@ -1,5 +1,5 @@
-import { extractYouTubeTranscriptInTab } from "../background/youtube-transcript";
 import { loadSettings } from "../../lib/settings";
+import { extractYouTubeTranscriptInTab } from "../background/youtube-transcript";
 const button = document.querySelector("#fullTranscript");
 const output = document.querySelector("#fullResult");
 const model = "Qwen4-35B-A3B-4bit:qwen4-fast";
@@ -7,6 +7,17 @@ const model = "Qwen4-35B-A3B-4bit:qwen4-fast";
 let refreshVersion = 0;
 let pageKey;
 let activeRun;
+const completed = new Map();
+function cancelRun() {
+  activeRun?.abort();
+  activeRun = undefined;
+  button.disabled = false;
+}
+output.addEventListener("clear-local-summary", () => {
+  cancelRun();
+  completed.delete(pageKey);
+  output.textContent = "";
+});
 async function refreshControl() {
   const version = ++refreshVersion;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -16,11 +27,11 @@ async function refreshControl() {
     url.hostname === "www.youtube.com" && url.pathname === "/watch" && url.searchParams.has("v");
   const key = video ? tab.id + "/" + url.searchParams.get("v") : "";
   if (key !== pageKey) {
-    activeRun?.abort();
-    activeRun = undefined;
-    button.disabled = false;
+    cancelRun();
     pageKey = key;
-    output.textContent = "";
+    const saved = completed.get(key);
+    output.textContent = saved?.display ?? "";
+    if (saved) output.dispatchEvent(new CustomEvent("local-summary", { detail: saved.result }));
   }
   button.hidden = !video;
   document.body.classList.toggle("videoSummary", video);
@@ -146,6 +157,9 @@ button.onclick = async () => {
     report.push("總耗時 " + ((performance.now() - start) / 1000).toFixed(2) + " 秒");
     output.dispatchEvent(new CustomEvent("local-summary", { detail: result }));
     output.textContent = result + "\n\n" + report.join("\n");
+    completed.delete(pageKey);
+    completed.set(pageKey, { result, display: output.textContent });
+    if (completed.size > 20) completed.delete(completed.keys().next().value);
   } catch (error) {
     if (run.signal.aborted) return;
     output.textContent = report.concat(error.message).join("\n");
