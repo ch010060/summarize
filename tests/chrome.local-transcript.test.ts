@@ -2,6 +2,10 @@ import { afterEach, expect, it, vi } from "vitest";
 vi.mock("../apps/chrome-extension/src/lib/settings", () => ({
   loadSettings: async () => ({ providerBaseUrls: {} }),
 }));
+const readCaptions = vi.hoisted(() => vi.fn());
+vi.mock("../apps/chrome-extension/src/entrypoints/background/youtube-transcript", () => ({
+  extractYouTubeTranscriptInTab: readCaptions,
+}));
 afterEach(() => vi.unstubAllGlobals());
 
 it("cancels the previous video's pending model request on navigation", async () => {
@@ -24,14 +28,8 @@ it("cancels the previous video's pending model request on navigation", async () 
       },
       onUpdated: { addListener() {} },
     },
-    scripting: {
-      executeScript: async () => [
-        {
-          result: { ok: true, url: url(), transcriptTimedText: "[0:01] first" },
-        },
-      ],
-    },
   });
+  readCaptions.mockResolvedValue({ ok: true, url: url(), transcriptTimedText: "[0:01] first" });
   const fetch = vi.fn(
     (_url, { signal }) =>
       new Promise((_resolve, reject) =>

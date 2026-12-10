@@ -1,3 +1,4 @@
+import { extractYouTubeTranscriptInTab } from "../background/youtube-transcript";
 import { loadSettings } from "../../lib/settings";
 const button = document.querySelector("#fullTranscript");
 const output = document.querySelector("#fullResult");
@@ -91,14 +92,7 @@ button.onclick = async () => {
       settings.providerBaseUrls.openai?.replace(/\/$/, "") === "http://127.0.0.1:8000/v1"
         ? settings.providerApiKeys.openai
         : undefined;
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ["full-captions.js"],
-    });
-    const [{ result: captions }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => globalThis.readSummarizeCaptions(),
-    });
+    const captions = await extractYouTubeTranscriptInTab(tab.id, 10_000_000);
     run.signal.throwIfAborted();
     if (
       !captions?.ok ||
@@ -150,6 +144,7 @@ button.onclick = async () => {
       material = next;
     }
     report.push("總耗時 " + ((performance.now() - start) / 1000).toFixed(2) + " 秒");
+    output.dispatchEvent(new CustomEvent("local-summary", { detail: result }));
     output.textContent = result + "\n\n" + report.join("\n");
   } catch (error) {
     if (run.signal.aborted) return;

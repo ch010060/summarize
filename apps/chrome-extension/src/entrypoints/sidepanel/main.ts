@@ -68,6 +68,9 @@ const typographyController = createTypographyController({
 });
 
 const panelState = createInitialPanelState();
+document.querySelector("#fullResult")?.addEventListener("local-summary", (event) => {
+  panelState.summaryMarkdown = (event as CustomEvent<string>).detail;
+});
 const getActiveTabId = () => panelState.navigation.activeTabId;
 const getActiveTabUrl = () => panelState.navigation.activeTabUrl;
 const getPanelSession = () => panelState.panelSession;
